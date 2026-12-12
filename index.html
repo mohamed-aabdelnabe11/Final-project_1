@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام تسجيل المقررات - معهد القاهرة العالي</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body>
+  <div id="topbar" class="topbar hidden">
+    <div class="brand">
+      <img src="assets/logo.png" alt="شعار المعهد" />
+      <h1>معهد القاهرة العالي للهندسة وعلوم الحاسب والإدارة</h1>
+    </div>
+    <div class="actions">
+      <span id="userLabel"></span>
+      <button class="btn outline" id="logoutBtn">تسجيل الخروج</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- Login -->
+    <section id="view-login" class="card login-box">
+      <div class="login-brand">
+        <img src="assets/logo.png" alt="شعار المعهد" />
+        <span>معهد القاهرة العالي</span>
+      </div>
+      <h2>تسجيل الدخول</h2>
+      <p class="muted">أدخل البريد الإلكتروني وكلمة المرور للوصول إلى نظام تسجيل المقررات.</p>
+      <form id="loginForm" novalidate>
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input type="email" id="loginEmail" placeholder="example@test.com" autocomplete="username" />
+        <label for="loginPassword">كلمة المرور</label>
+        <div class="pw-field">
+          <input type="password" id="loginPassword" placeholder="********" autocomplete="current-password" />
+          <button type="button" class="pw-toggle" id="pwToggle" aria-label="إظهار كلمة المرور" title="إظهار / إخفاء">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+        <div id="loginMsg" role="alert"></div>
+        <button type="submit" class="btn" id="loginBtn">دخول</button>
+      </form>
+      <p class="muted login-note">يتم إنشاء الحسابات من قبل الإدارة. لا يمكن للزوار اختيار دور.</p>
+    </section>
+
+    <!-- Setup notice if config missing -->
+    <section id="view-setup" class="card hidden">
+      <h2>إعداد Supabase</h2>
+      <p class="muted">يرجى إعداد بيانات الاتصال في config.js.</p>
+    </section>
+
+    <!-- Student -->
+    <section id="view-student" class="hidden">
+      <div class="card">
+        <div class="profile-head">
+          <div class="avatar" data-avatar>
+            <span class="avatar-initial"></span>
+            <img class="avatar-img hidden" alt="الصورة الشخصية" />
+            <label class="avatar-edit" title="تغيير الصورة" aria-label="تغيير الصورة">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <input type="file" accept="image/*" class="hidden" data-avatar-input />
+            </label>
+          </div>
+          <div class="profile-info">
+            <h2><span class="greet"></span>، <span id="studentName"></span></h2>
+            <p class="profile-meta" data-meta></p>
+          </div>
+        </div>
+        <div class="stats">
+          <div class="stat"><span class="stat-label">المقررات المسجلة</span><strong class="stat-value" id="studentRegCount">0</strong></div>
+          <div class="stat"><span class="stat-label">الساعات المعتمدة</span><strong class="stat-value" id="studentCredits">0</strong></div>
+          <div class="stat stat-wide"><span class="stat-label">أقرب محاضرة</span><strong class="stat-value stat-text" id="studentNext">—</strong><span class="stat-sub" id="studentNextSub"></span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>البحث عن مقرر</h2>
+        <input type="text" id="courseSearch" placeholder="ابحث بالاسم أو الرمز" aria-label="بحث عن مقرر" />
+        <table class="table" id="coursesTable">
+          <thead><tr><th>الرمز</th><th>الاسم</th><th>الدكتور</th><th>الساعات</th><th>السعة</th><th>الجدول</th><th>إجراء</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>مقرراتي</h2>
+        <table class="table" id="myCoursesTable">
+          <thead><tr><th>الرمز</th><th>الاسم</th><th>الدكتور</th><th>الجدول</th><th>إجراء</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>جدولي</h2>
+          <button class="btn outline" id="printScheduleBtn">طباعة / PDF</button>
+        </div>
+        <div id="scheduleWarn"></div>
+        <div class="week-wrap"><table class="week" id="weekGrid"></table></div>
+        <table class="table" id="scheduleTable">
+          <thead><tr><th>اليوم</th><th>من</th><th>إلى</th><th>الرمز</th><th>المقرر</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Doctor -->
+    <section id="view-doctor" class="hidden">
+      <div class="card">
+        <div class="profile-head">
+          <div class="avatar" data-avatar>
+            <span class="avatar-initial"></span>
+            <img class="avatar-img hidden" alt="الصورة الشخصية" />
+            <label class="avatar-edit" title="تغيير الصورة" aria-label="تغيير الصورة">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <input type="file" accept="image/*" class="hidden" data-avatar-input />
+            </label>
+          </div>
+          <div class="profile-info">
+            <h2><span class="greet"></span>، د. <span id="doctorName"></span></h2>
+            <p class="profile-meta" data-meta></p>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>مقرراتي</h2>
+        <table class="table" id="doctorCoursesTable">
+          <thead><tr><th>الرمز</th><th>الاسم</th><th>المسجلون</th><th>السعة</th><th>الجدول</th><th>عرض</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="card hidden" id="doctorStudentsCard">
+        <div class="card-head">
+          <h2>الطلاب المسجلون في: <span id="selectedCourseName"></span></h2>
+          <button class="btn outline" id="printStudentsBtn">طباعة القائمة</button>
+        </div>
+        <table class="table" id="doctorStudentsTable">
+          <thead><tr><th>الاسم</th><th>البريد</th><th>تاريخ التسجيل</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Admin -->
+    <section id="view-admin" class="hidden">
+      <div class="card">
+        <div class="profile-head">
+          <div class="avatar" data-avatar>
+            <span class="avatar-initial"></span>
+            <img class="avatar-img hidden" alt="الصورة الشخصية" />
+            <label class="avatar-edit" title="تغيير الصورة" aria-label="تغيير الصورة">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <input type="file" accept="image/*" class="hidden" data-avatar-input />
+            </label>
+          </div>
+          <div class="profile-info">
+            <h2><span class="greet"></span>، <span id="adminName"></span></h2>
+            <p class="profile-meta" data-meta></p>
+          </div>
+        </div>
+        <div class="stats stats-4">
+          <div class="stat"><span class="stat-label">الطلاب</span><strong class="stat-value" id="statStudents">0</strong></div>
+          <div class="stat"><span class="stat-label">الأساتذة</span><strong class="stat-value" id="statDoctors">0</strong></div>
+          <div class="stat"><span class="stat-label">المقررات</span><strong class="stat-value" id="statCourses">0</strong></div>
+          <div class="stat"><span class="stat-label">التسجيلات</span><strong class="stat-value" id="statRegs">0</strong></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>إضافة / تعديل مقرر</h2>
+        <input type="hidden" id="courseId" />
+        <label>رمز المقرر</label>
+        <input type="text" id="courseCode" />
+        <label>اسم المقرر</label>
+        <input type="text" id="courseName" />
+        <label>الوصف</label>
+        <textarea id="courseDesc"></textarea>
+        <label>الدكتور</label>
+        <select id="courseDoctor"></select>
+        <label>الساعات المعتمدة</label>
+        <input type="number" id="courseCredits" min="0" />
+        <label>السعة</label>
+        <input type="number" id="courseCapacity" min="1" />
+        <label>الجدول</label>
+        <input type="text" id="courseSchedule" />
+        <button class="btn" id="saveCourseBtn">حفظ</button>
+        <button class="btn secondary" id="clearCourseBtn">مسح</button>
+        <div id="courseMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>جميع المقررات</h2>
+        <table class="table" id="adminCoursesTable">
+          <thead><tr><th>الرمز</th><th>الاسم</th><th>الدكتور</th><th>مسجل/سعة</th><th>إجراءات</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>المستخدمون</h2>
+          <button class="btn" id="addUserBtn">+ إضافة مستخدم</button>
+        </div>
+        <table class="table" id="adminUsersTable">
+          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>جميع التسجيلات</h2>
+        <table class="table" id="adminRegsTable">
+          <thead><tr><th>الطالب</th><th>المقرر</th><th>التاريخ</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+ <div id="globalMsg"></div>
+  <div id="printArea" aria-hidden="true"></div>
+
+  <!-- 1. استدعاء مكتبة Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- 2. استدعاء ملف الإعدادات -->
+  <script src="config.js"></script>
+
+  <!-- 3. استدعاء الكود الرئيسي -->
+  <script src="app.js"></script>
+</body>
+</html>
+</body>
+</html>
