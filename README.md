@@ -23,8 +23,8 @@
 | الصلاحية (Role) | البريد الإلكتروني (Emails) |
 | :--- | :--- |
 | **طالب (Student)** | `student1@test.com` • `student2@test.com` • `student3@test.com` • `student4@test.com` |
-| **دكتور (Doctor)** | `doctor1@test.com` |
-| **مشرف (Admin)** | `admin1@test.com` |
+| **دكتور (Doctor)** | `doctor@test.com` |
+| **مشرف (Admin)** | `admin@test.com` |
 
 ---
 
