@@ -1,6 +1,6 @@
 # 🎓 نظام تسجيل المقررات (Online Student Course Registration System)
 
-> **معهد القاهره العالي للهندسة وعلوم الحاسب والإدارة **
+> **معهد القاهره العالي للهندسة وعلوم الحاسب والإدارة**
 > *Cairo Higher Institute for Engineering, Computer Science and Management*
 
 ---
